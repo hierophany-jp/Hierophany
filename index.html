@@ -317,12 +317,17 @@
       .founder p.body { margin: 0 0 1.5rem; font-size: 1rem; line-height: 2.05; }
       .founder p.body:last-of-type { margin-bottom: 0; }
       .founder .soft { color: var(--cream-dim); }
-      /* 公式サイト公開後にURLを入れる置き場所。今はリンクにしない */
-      .founder-page-note {
-        margin: 2.5rem 0 0; font-size: 0.9375rem; letter-spacing: 0.14em;
-        color: var(--cream-dim); line-height: 1.9;
+      /* 鳳禮零七公式サイトへのリンク（扉リンクと揃えた静かな金の下線） */
+      .founder-page-link {
+        display: inline-block; margin-top: 2.5rem; padding: 0.5rem 0;
+        color: var(--gold); text-decoration: none;
+        font-size: 1rem; letter-spacing: 0.18em;
+        border-bottom: 1px solid var(--gold-dim);
+        transition: color 0.4s ease, border-color 0.4s ease;
+        -webkit-tap-highlight-color: transparent;
       }
-      .founder-page-note .soon { font-size: 0.8125rem; letter-spacing: 0.1em; }
+      .founder-page-link:active { color: var(--pale-gold); }
+      .founder-page-link:focus-visible { outline: 1px solid var(--gold-dim); outline-offset: 4px; }
 
       footer {
         position: relative; z-index: 2;
@@ -517,8 +522,7 @@
           <p class="body reveal">Hierophanyの主宰。鑑定師として、人の本音と本質を読み解くことを主軸に、タロットとルノルマンで鑑定を行っています。</p>
           <p class="body reveal">絵本『うちゅうでいきる』『たましいのありか』の著者でもあります。</p>
           <p class="body soft reveal">占いの結果を押し付けるのではなく、訪れた人が自分の経験を読み解き、これからの生き方を選び直すための言葉を届けること。それが、Hierophanyの姿勢です。</p>
-          <!-- 鳳禮零七公式サイトの公開後に、ここへURLを入れてリンクにする -->
-          <p class="founder-page-note reveal">鳳禮零七のページへ <span class="soon">（準備中）</span></p>
+          <div class="reveal"><a class="founder-page-link" href="https://07chanrena-jp.github.io/Uyamai-Rena/" target="_blank" rel="noopener noreferrer">鳳禮零七のページへ</a></div>
         </div>
       </section>
 
