@@ -1,0 +1,885 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- 夜のサイトとして意図的にダークのみ -->
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Hierophany — ハイロファニー</title>
+    <meta name="description" content="この世界で、わたしとして生きる。Hierophany（ハイロファニー）は、宇宙と命と、わたしという存在について考える場所です。" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet" />
+    <style>
+      /* デザイン基準（GPT編集案v1.0初期値）
+         配色: 入口の黒 #050506 / 星空最深部 #080E20 / 水彩深紺 #132341 / 星雲 #32496B
+               本文温白色 #F2EEE5 / ロゴ金 #CAA760〜#8A6C3B / 星の光 #FFF1CF
+               夜明け桃 #D8A9A3 / 淡い金 #E8D0A5（桃と多色の光は地平線とにじみに限定）
+         コントラスト実測: 温白色 on 黒 17.59 / on 深紺 13.49、金 on 黒 8.93 / on 深紺 6.85、
+               桃 on 深紺 7.53（いずれも本文水準OK）
+         文字: 日本語=しっぽり明朝 本文18px・行間2.1、ロゴ=Cinzel。余白は8px基準の段階のみ。 */
+      :root {
+        --black: #050506;
+        --deep: #080e20;
+        --navy: #132341;
+        --nebula: #32496b;
+        --cream: #f2eee5;
+        --cream-dim: rgba(242, 238, 229, 0.78);
+        --gold: #caa760;
+        --gold-dark: #8a6c3b;
+        --gold-dim: rgba(202, 167, 96, 0.55);
+        --gold-line: rgba(202, 167, 96, 0.28);
+        --starlight: #fff1cf;
+        --peach: #d8a9a3;
+        --pale-gold: #e8d0a5;
+        --navy-o: 0;   /* スクロールでJSが上げる深紺の濃さ */
+        --glow-o: 0;   /* 多色の光のにじみ */
+        --dawn-o: 0;   /* 夜明けの桃色（地平線のみ） */
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        background: var(--black);
+        color: var(--cream);
+        font-family: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
+        font-size: 1.125rem;
+        line-height: 2.1;
+        letter-spacing: 0.04em;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        overflow-x: hidden;
+      }
+      @media (min-width: 48rem) { body { font-size: 1.25rem; } }
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+
+      /* ---- 空（固定レイヤー） ---- */
+      .sky {
+        position: fixed; inset: 0; z-index: 0; pointer-events: none;
+        background: linear-gradient(180deg, var(--black) 0%, var(--deep) 100%);
+      }
+      /* 黒から深紺の水彩星空へ（スクロール連動） */
+      .sky::before {
+        content: ""; position: absolute; inset: 0;
+        opacity: var(--navy-o);
+        background:
+          radial-gradient(90% 55% at 50% -8%, rgba(50, 73, 107, 0.55) 0%, rgba(50, 73, 107, 0) 70%),
+          linear-gradient(180deg, var(--deep) 0%, var(--navy) 100%);
+      }
+      /* 多色の光と夜明け（地平線とにじみに限定） */
+      .sky::after {
+        content: ""; position: absolute; inset: 0;
+        background:
+          radial-gradient(120% 62% at 50% 118%, rgba(216, 169, 163, calc(var(--dawn-o) * 0.4)) 0%, rgba(216, 169, 163, 0) 62%),
+          radial-gradient(70% 42% at 18% 22%, rgba(232, 208, 165, calc(var(--glow-o) * 0.14)) 0%, rgba(232, 208, 165, 0) 70%),
+          radial-gradient(64% 40% at 84% 30%, rgba(216, 169, 163, calc(var(--glow-o) * 0.11)) 0%, rgba(216, 169, 163, 0) 70%),
+          radial-gradient(80% 46% at 55% 8%, rgba(120, 150, 190, calc(var(--glow-o) * 0.13)) 0%, rgba(120, 150, 190, 0) 72%);
+      }
+      #stars { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+      main { position: relative; z-index: 2; }
+
+      .wrap { max-width: 40rem; margin: 0 auto; padding: 0 1.5rem; }
+      section { padding: 7rem 0; }
+      @media (min-width: 48rem) { section { padding: 9rem 0; } }
+
+      /* 文節単位で折り返す */
+      .ph { display: inline-block; }
+
+      /* ---- S01 暗転 ---- */
+      .hero {
+        position: relative;
+        min-height: 100svh;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        text-align: center; padding: 4rem 1.5rem;
+      }
+      .first-star {
+        width: 5px; height: 5px; border-radius: 50%;
+        background: var(--starlight);
+        box-shadow: 0 0 12px 3px rgba(255, 241, 207, 0.45), 0 0 34px 6px rgba(202, 167, 96, 0.22);
+        margin-bottom: 3rem;
+        animation: first-star-in 1.5s ease both, first-star-breathe 9s ease-in-out 1.5s infinite;
+      }
+      @keyframes first-star-in {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      @keyframes first-star-breathe {
+        0%, 100% { opacity: 0.6; }
+        50% { opacity: 1; }
+      }
+      .hero .rise { opacity: 0; animation: rise 2s ease forwards; }
+      .hero .rise-1 { animation-delay: 0.8s; }
+      .hero .rise-2 { animation-delay: 1.5s; }
+      .hero .rise-3 { animation-delay: 2.2s; }
+      @keyframes rise {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      h1.logo {
+        font-family: "Cinzel", serif; font-weight: 500;
+        font-size: clamp(1.75rem, 8vw, 3.5rem);
+        letter-spacing: 0.3em; text-indent: 0.3em;
+        color: var(--gold); margin: 0; line-height: 1.3;
+      }
+      .logo-jp {
+        margin: 1rem 0 0; font-size: 0.9375rem; letter-spacing: 0.55em; text-indent: 0.55em;
+        color: var(--cream-dim);
+      }
+      .subtitle { margin: 3rem 0 0; font-size: clamp(1.125rem, 4.5vw, 1.375rem); letter-spacing: 0.14em; }
+      .hero-foot {
+        position: absolute; left: 0; right: 0; bottom: 2rem;
+        display: flex; justify-content: center;
+      }
+      .scroll-line {
+        width: 1px; height: 3rem;
+        background: linear-gradient(180deg, var(--gold-dim), transparent);
+        animation: scroll-line 4.5s ease-in-out infinite;
+        transform-origin: top;
+      }
+      @keyframes scroll-line {
+        0%, 100% { transform: scaleY(0.55); opacity: 0.5; }
+        50% { transform: scaleY(1); opacity: 1; }
+      }
+
+      /* ---- スクロールで静かに現れる ---- */
+      /* 初期不可視はJS有効時だけ。JSが動かない環境でも本文はそのまま読める */
+      .reveal { transition: opacity 1.2s ease, transform 1.2s ease; }
+      .js .reveal { opacity: 0; transform: translateY(6px); }
+      .js .reveal.in { opacity: 1; transform: translateY(0); }
+
+      /* ---- 語りの場面（S02〜S05） ---- */
+      .scene { text-align: center; }
+      .scene p { margin: 0 0 3.5rem; text-wrap: balance; }
+      .scene p:last-child { margin-bottom: 0; }
+      .scene .quiet { color: var(--cream-dim); }
+
+      /* S03 主星（触れると静かに明るくなる） */
+      .main-star-wrap { margin: 0 0 3.5rem; display: flex; justify-content: center; }
+      .main-star {
+        appearance: none; background: none; border: 0; padding: 1.5rem;
+        cursor: pointer; -webkit-tap-highlight-color: transparent;
+        color: var(--starlight);
+      }
+      .main-star svg {
+        display: block;
+        filter: drop-shadow(0 0 6px rgba(255, 241, 207, 0.55));
+        opacity: 0.75;
+        transition: opacity 0.5s ease, filter 0.5s ease;
+      }
+      .main-star.lit svg {
+        opacity: 1;
+        filter: drop-shadow(0 0 16px rgba(255, 241, 207, 0.95)) drop-shadow(0 0 42px rgba(202, 167, 96, 0.5));
+      }
+      .main-star:focus-visible { outline: 1px solid var(--gold-dim); outline-offset: 4px; border-radius: 50%; }
+
+      /* S05 小さな人物の後ろ姿 */
+      .figure-wrap { margin-top: 4rem; display: flex; justify-content: center; }
+      .figure-wrap svg { display: block; opacity: 0.55; }
+
+      /* ---- S06 Hierophany ---- */
+      .definition { text-align: center; }
+      .definition .name {
+        font-family: "Cinzel", serif; font-weight: 500;
+        font-size: clamp(1.375rem, 6vw, 2rem);
+        letter-spacing: 0.3em; text-indent: 0.3em;
+        color: var(--gold); margin: 0; line-height: 1.4;
+      }
+      .definition .meaning {
+        margin: 1.5rem 0 4rem;
+        font-size: clamp(1.25rem, 5.5vw, 1.625rem);
+        letter-spacing: 0.32em; text-indent: 0.32em;
+        color: var(--cream);
+      }
+      .definition p { margin: 0 0 3rem; text-wrap: balance; }
+      .definition p:last-of-type { margin-bottom: 0; }
+
+      /* 任意展開への入口／出口（小さなテキストリンク） */
+      .text-link {
+        appearance: none; background: none; border: 0; padding: 0.75rem 1rem;
+        font: inherit; font-size: 0.9375rem; letter-spacing: 0.18em;
+        color: var(--gold); cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        transition: color 0.4s ease;
+      }
+      .text-link:active { color: var(--pale-gold); }
+      .text-link:focus-visible { outline: 1px solid var(--gold-dim); outline-offset: 2px; }
+      .more-wrap { margin-top: 3.5rem; text-align: center; }
+
+      /* ---- S06B 記憶と、わたし（任意展開） ---- */
+      /* JSなしでは開いたまま読める。JS有効時のみ閉じて始まる */
+      .js .expand { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.9s ease; }
+      .js .expand.open { grid-template-rows: 1fr; }
+      .expand-inner { overflow: hidden; min-height: 0; }
+      .js .expand .expand-inner { visibility: hidden; transition: visibility 0s 0.9s; }
+      .js .expand.open .expand-inner { visibility: visible; transition-delay: 0s; }
+      .memory { text-align: center; padding: 1rem 0 0; }
+      .memory h2 {
+        font-size: 1.25rem; font-weight: 500; letter-spacing: 0.28em; text-indent: 0.28em;
+        color: var(--gold); margin: 2rem 0 3.5rem;
+      }
+      .memory p { margin: 0 0 3rem; text-wrap: balance; }
+      .memory blockquote {
+        margin: 4rem auto; max-width: 34rem;
+        font-size: clamp(1.375rem, 6vw, 2rem);
+        line-height: 1.95; letter-spacing: 0.06em; font-weight: 500;
+      }
+      .memory .back-wrap { margin: 0 0 1rem; }
+
+      /* ---- S07 夜明け ---- */
+      .dawn { padding-bottom: 0; }
+      .dawn figure { margin: 0 0 5rem; }
+      .dawn img {
+        display: block; width: 100%; height: 62svh; object-fit: cover; object-position: 32% 50%;
+        -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12%, #000 88%, transparent 100%);
+        mask-image: linear-gradient(180deg, transparent 0, #000 12%, #000 88%, transparent 100%);
+      }
+      .dawn .lines { text-align: center; }
+      .dawn .lines p { margin: 0 0 3.5rem; text-wrap: balance; }
+      .dawn .lines p:last-child { margin-bottom: 0; }
+      /* 最後の問い：中央に一文だけ、補足なし、十分な余白 */
+      .question-zone {
+        min-height: 88svh;
+        display: flex; align-items: center; justify-content: center;
+        text-align: center; padding: 6rem 1.5rem;
+      }
+      .question {
+        margin: 0;
+        font-size: clamp(1.625rem, 7vw, 2.75rem);
+        letter-spacing: 0.1em; line-height: 1.7; font-weight: 500;
+        text-wrap: balance;
+      }
+
+      /* ---- S08 物語のその先へ ---- */
+      .doors { padding-top: 4rem; }
+      .doors h2 {
+        font-size: clamp(1.375rem, 6vw, 1.75rem); font-weight: 500;
+        letter-spacing: 0.12em; margin: 0 0 4rem; text-align: center;
+      }
+      .door {
+        display: grid; grid-template-columns: 1fr; gap: 0.5rem;
+        padding: 2.5rem 0;
+        border-top: 1px solid var(--gold-line);
+      }
+      .door:last-child { border-bottom: 1px solid var(--gold-line); }
+      @media (min-width: 40rem) {
+        .door { grid-template-columns: 3.5rem 1fr; gap: 2rem; }
+      }
+      .door-num {
+        font-family: "Cinzel", serif; font-size: 0.9375rem; letter-spacing: 0.2em;
+        color: var(--gold); margin: 0.375rem 0 0;
+      }
+      .door-verb {
+        font-size: 0.9375rem; letter-spacing: 0.28em; color: var(--cream-dim);
+        margin: 0 0 0.5rem; font-weight: 400;
+      }
+      .door-title {
+        font-size: 1.375rem; font-weight: 500; letter-spacing: 0.1em;
+        margin: 0 0 1rem; line-height: 1.6;
+      }
+      .door-body { margin: 0; color: var(--cream); font-size: 1rem; line-height: 2; }
+      .door-link {
+        display: inline-block; margin-top: 1.25rem; padding: 0.5rem 0;
+        color: var(--gold); text-decoration: none;
+        font-size: 1rem; letter-spacing: 0.18em;
+        border-bottom: 1px solid var(--gold-dim);
+        transition: color 0.4s ease, border-color 0.4s ease;
+      }
+      .door-link + .door-link { margin-left: 1.75rem; }
+      .door-link:active { color: var(--pale-gold); }
+      .door-link:focus-visible { outline: 1px solid var(--gold-dim); outline-offset: 4px; }
+
+      /* ---- 主宰について（鳳禮零七：ワインレッド×金を細部だけに） ---- */
+      .founder { padding-top: 2rem; }
+      .founder-rule {
+        width: 3rem; height: 1px; margin: 0 0 2.5rem;
+        background: linear-gradient(90deg, #9b2c3d, var(--gold-dim));
+      }
+      .founder h2 {
+        font-size: clamp(1.375rem, 6vw, 1.75rem); font-weight: 500;
+        letter-spacing: 0.12em; margin: 0 0 3rem; line-height: 1.5;
+      }
+      .founder-head {
+        display: flex; align-items: center; gap: 1.5rem; margin: 0 0 2.5rem;
+      }
+      .founder-head img { width: 4.5rem; height: auto; display: block; flex: none; }
+      .founder-name {
+        font-size: 1.5rem; font-weight: 500; letter-spacing: 0.18em;
+        margin: 0; line-height: 1.6;
+      }
+      .founder-read {
+        margin: 0.25rem 0 0; font-size: 0.875rem; letter-spacing: 0.22em;
+        color: var(--cream-dim); line-height: 1.8;
+      }
+      .founder-read .wine-dot {
+        display: inline-block; width: 0.375rem; height: 0.375rem; border-radius: 50%;
+        background: #b23a4b; margin-right: 0.625rem; vertical-align: 0.125rem;
+      }
+      .founder p.body { margin: 0 0 1.5rem; font-size: 1rem; line-height: 2.05; }
+      .founder p.body:last-of-type { margin-bottom: 0; }
+      .founder .soft { color: var(--cream-dim); }
+      /* 公式サイト公開後にURLを入れる置き場所。今はリンクにしない */
+      .founder-page-note {
+        margin: 2.5rem 0 0; font-size: 0.9375rem; letter-spacing: 0.14em;
+        color: var(--cream-dim); line-height: 1.9;
+      }
+      .founder-page-note .soon { font-size: 0.8125rem; letter-spacing: 0.1em; }
+
+      footer {
+        position: relative; z-index: 2;
+        text-align: center;
+        padding: 5rem 1.5rem calc(3rem + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      footer .foot-logo {
+        font-family: "Cinzel", serif; letter-spacing: 0.34em; text-indent: 0.34em;
+        color: var(--gold); font-size: 0.9375rem; margin: 0;
+      }
+      footer .foot-copy { margin: 1rem 0 0; color: var(--cream-dim); font-size: 0.8125rem; letter-spacing: 0.14em; }
+      footer .to-top {
+        display: inline-block; margin-top: 2.5rem; padding: 0.5rem 1rem;
+        color: var(--cream-dim); text-decoration: none;
+        font-size: 0.875rem; letter-spacing: 0.22em;
+        transition: color 0.4s ease;
+      }
+      footer .to-top:active { color: var(--pale-gold); }
+      footer .to-top:focus-visible { outline: 1px solid var(--gold-dim); outline-offset: 2px; }
+
+      .sr-only {
+        position: absolute; width: 1px; height: 1px; overflow: hidden;
+        clip: rect(0 0 0 0); white-space: nowrap;
+      }
+
+
+      /* ---- 初版の入口・語り・About ---- */
+      .hero-rule { width: 3rem; height: 1px; background: var(--gold-dim); margin: 2.5rem auto; }
+      .subtitle { margin: 0; }
+      .hero-foot {
+        flex-direction: column; align-items: center; gap: 0.75rem;
+        color: var(--cream-dim); font-size: 0.8125rem; letter-spacing: 0.18em;
+      }
+      .hero .rise-4 { animation-delay: 2.6s; }
+      .narration { text-align: center; padding-top: 4rem; }
+      .narration p {
+        margin: 0 0 2.5rem; font-size: clamp(1.0625rem, 4.2vw, 1.25rem);
+        letter-spacing: 0.08em; line-height: 2; text-wrap: balance;
+      }
+      .narration p:last-child { margin-bottom: 0; }
+      .narration .peach-line { color: var(--peach); }
+      .narration .sky-invite-first { margin-top: 3.5rem; }
+      .narration .quiet { color: var(--cream-dim); }
+      .eyebrow {
+        font-family: "Cinzel", serif; font-size: 0.8125rem; letter-spacing: 0.34em;
+        color: var(--gold); margin: 0 0 1rem;
+      }
+      .about h2 {
+        font-size: clamp(1.5rem, 6vw, 2rem); font-weight: 500;
+        letter-spacing: 0.1em; margin: 0 0 2rem; line-height: 1.5;
+      }
+      .about p { margin: 0 0 1.5rem; }
+      .about p:last-child { margin-bottom: 0; }
+      .about .soft { color: var(--cream-dim); }
+
+      /* ---- 別ページへの入口・戻り導線 ---- */
+      .story-link-wrap { text-align: center; padding: 0 1.5rem; }
+      .story-link {
+        display: inline-block; padding: 0.75rem 0.5rem;
+        color: var(--gold); text-decoration: none;
+        font-size: 1.0625rem; letter-spacing: 0.14em;
+        border-bottom: 1px solid var(--gold-dim);
+        transition: color 0.4s ease, border-color 0.4s ease;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .story-link:active { color: var(--pale-gold); }
+      .story-link:focus-visible { outline: 1px solid var(--gold-dim); outline-offset: 4px; }
+      .back-wrap { text-align: center; padding: 3rem 1.5rem 0; }
+      .back-link {
+        display: inline-block; padding: 0.75rem 1rem;
+        color: var(--cream-dim); text-decoration: none;
+        font-size: 0.9375rem; letter-spacing: 0.18em;
+        transition: color 0.4s ease;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .back-link:active { color: var(--pale-gold); }
+      .back-link:focus-visible { outline: 1px solid var(--gold-dim); outline-offset: 2px; }
+      .page[hidden] { display: none; }
+      .page-enter { animation: page-in 0.9s ease both; }
+      @keyframes page-in { from { opacity: 0; } to { opacity: 1; } }
+
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        .first-star, .scroll-line { animation: none; }
+        .hero .rise { animation: rise 0.4s ease forwards; animation-delay: 0s; }
+        .js .reveal { transform: none; transition: opacity 0.4s ease; }
+        .js .expand { transition: none; }
+        .js .expand .expand-inner { transition: none; }
+        .main-star svg { transition: opacity 0.2s ease; }
+        .page-enter { animation: none; }
+      }
+    </style>
+  </head>
+  <body id="top">
+    <div class="sky" aria-hidden="true"></div>
+    <canvas id="stars" aria-hidden="true"></canvas>
+
+    <main>
+      <div class="page" id="page-main">
+      <!-- 1. 暗転した入口（初版） -->
+      <header class="hero">
+        <div class="first-star" aria-hidden="true"></div>
+        <h1 class="logo rise rise-1">HIEROPHANY</h1>
+        <p class="logo-jp rise rise-2">ハイロファニー</p>
+        <div class="hero-rule rise rise-3" aria-hidden="true"></div>
+        <p class="subtitle rise rise-3">この世界で、わたしとして生きる</p>
+        <div class="hero-foot rise rise-4">
+          <span>画面に触れると、星がひとつ光ります</span>
+          <span class="scroll-line" aria-hidden="true"></span>
+          <span>下へ、ゆっくり</span>
+        </div>
+      </header>
+
+      <!-- 2. プラネタリウムの導入のような語り（初版＋付け足し） -->
+      <section class="narration" aria-label="はじめの語り">
+        <div class="wrap">
+          <p class="reveal">昼のあいだ、わたしたちは<br />ちゃんとしています。</p>
+          <p class="reveal">笑って、働いて、約束を守って。</p>
+          <p class="reveal">なのに夜になると、<br />置いていかれたような気持ちに<br />なることがあります。</p>
+          <p class="reveal peach-line">ここは、その夜のための場所です。</p>
+          <p class="reveal sky-invite-first">最後に、ゆっくりと夜空を見上げたのは、<br />いつのことでしょう。</p>
+          <p class="reveal quiet">帰り道の空。<br />窓の向こうの空。<br />誰かと並んで見た空。</p>
+          <p class="reveal">今夜は、少しだけ。<br />ここで、星を眺めていきませんか。</p>
+        </div>
+      </section>
+
+      <!-- 3. Hierophanyとは（初版About） -->
+      <section class="about" aria-label="Hierophanyとは">
+        <div class="wrap">
+          <p class="eyebrow reveal">ABOUT</p>
+          <h2 class="reveal">Hierophanyとは</h2>
+          <p class="reveal">ハイロファニーは、答えを押しつける場所ではありません。</p>
+          <p class="reveal">記憶のこと。孤独のこと。願いと、生き方のこと。昼の言葉ではうまく言えないものを、星空の下で、静かに見つめ直すための場所です。</p>
+          <p class="reveal soft">思想、哲学、心理、出版、教育、サロン。かたちの違う営みを、ひとつの夜空の下に置く器として、ここはあります。</p>
+        </div>
+      </section>
+
+      <!-- 4. 別ページ（GPT編集案の文章）への入口 -->
+      <div class="story-link-wrap">
+        <a class="story-link" href="#story">もう少しだけHierophanyについて知ってみる</a>
+      </div>
+
+      <!-- S08 物語のその先へ -->
+      <section class="doors" aria-label="物語のその先へ">
+        <div class="wrap">
+          <h2 class="reveal">もう少し、この空の下で。</h2>
+
+          <div class="door reveal">
+            <p class="door-num" aria-hidden="true">01</p>
+            <div>
+              <h3 class="door-verb">物語をひらく</h3>
+              <p class="door-title">うちゅうでいきる</p>
+              <p class="door-body">わたしたちは、どこから来て、どんな世界に生きているのだろう。子どもと一緒に読める、宇宙と命の絵本。</p>
+              <a class="door-link" href="https://hierophany-jp.github.io/Living-in-the-Universe/">絵本をひらく</a>
+            </div>
+          </div>
+
+          <div class="door reveal">
+            <p class="door-num" aria-hidden="true">02</p>
+            <div>
+              <h3 class="door-verb">星をつなぐ</h3>
+              <p class="door-title">わたしの星座</p>
+              <p class="door-body">心に残った星を、好きなようにつないでみてください。そこには、どんな形が見えるでしょう。</p>
+              <a class="door-link" href="https://hierophany-jp.github.io/Stars/" target="_blank" rel="noopener noreferrer">星をつなぐ</a>
+            </div>
+          </div>
+
+          <div class="door reveal">
+            <p class="door-num" aria-hidden="true">03</p>
+            <div>
+              <h3 class="door-verb">命について読む</h3>
+              <p class="door-title">たましいのありか</p>
+              <p class="door-body">生まれること。生きること。そして、いつか命を終えること。大人のための、魂をめぐる物語。</p>
+              <a class="door-link" href="https://hierophany-jp.github.io/Tamashii-no-Arika/" target="_blank" rel="noopener noreferrer">サンプルを読む</a><a class="door-link" href="https://www.amazon.co.jp/dp/B0HV99PXM7" target="_blank" rel="noopener noreferrer">Kindleで読む</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 主宰について -->
+      <section class="founder" aria-label="主宰について">
+        <div class="wrap">
+          <div class="founder-rule reveal" aria-hidden="true"></div>
+          <h2 class="reveal">主宰について</h2>
+          <div class="founder-head reveal">
+            <img src="assets/phoenix-logo.png" alt="両翼を広げた金色の鳳凰" width="240" height="352" loading="lazy" />
+            <div>
+              <p class="founder-name">鳳禮零七</p>
+              <p class="founder-read"><span class="wine-dot" aria-hidden="true"></span>うやまい れな</p>
+            </div>
+          </div>
+          <p class="body reveal">Hierophanyの主宰。鑑定師として、人の本音と本質を読み解くことを主軸に、タロットとルノルマンで鑑定を行っています。</p>
+          <p class="body reveal">絵本『うちゅうでいきる』『たましいのありか』の著者でもあります。</p>
+          <p class="body soft reveal">占いの結果を押し付けるのではなく、訪れた人が自分の経験を読み解き、これからの生き方を選び直すための言葉を届けること。それが、Hierophanyの姿勢です。</p>
+          <!-- 鳳禮零七公式サイトの公開後に、ここへURLを入れてリンクにする -->
+          <p class="founder-page-note reveal">鳳禮零七のページへ <span class="soon">（準備中）</span></p>
+        </div>
+      </section>
+
+      </div>
+
+      <div class="page" id="story">
+        <div class="back-wrap">
+          <a class="back-link" href="#top">はじめの空へ戻る</a>
+        </div>
+
+      <!-- S03 星の名前 -->
+      <section class="scene" aria-label="星の名前">
+        <div class="wrap">
+          <div class="main-star-wrap">
+            <button type="button" class="main-star" id="main-star" aria-label="星に触れる">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0c.7 6.8 2.4 9.6 12 12-9.6 2.4-11.3 5.2-12 12-.7-6.8-2.4-9.6-12-12C9.6 9.6 11.3 6.8 12 0z"/></svg>
+            </button>
+          </div>
+          <p class="reveal"><span class="ph">例えば、ある夜。</span><br /><span class="ph">誰かが空を指さして、</span><br /><span class="ph">ひとつの星の名前を</span><span class="ph">教えてくれたとします。</span></p>
+          <p class="reveal"><span class="ph">その星は、昨日も</span><span class="ph">そこにありました。</span></p>
+          <p class="reveal"><span class="ph">明日からは、ひとりで</span><span class="ph">空を見上げても、</span><br /><span class="ph">その星を探すことが</span><span class="ph">できます。</span></p>
+        </div>
+      </section>
+
+      <!-- S04 あの夜 -->
+      <section class="scene" aria-label="あの夜">
+        <div class="wrap">
+          <p class="reveal"><span class="ph">覚えた星の名前は、</span><br /><span class="ph">いつか、別の誰かに</span><span class="ph">教えることができます。</span></p>
+          <p class="reveal quiet"><span class="ph">そのとき、隣にいた人の声。</span><br /><span class="ph">頬に触れた、夜の風。</span><br /><span class="ph">二人で空を見上げていた、</span><br /><span class="ph">あの短い時間。</span></p>
+          <p class="reveal"><span class="ph">それらは、星の名前だけでは</span><br /><span class="ph">伝えきれません。</span></p>
+        </div>
+      </section>
+
+      <!-- S05 わたしを形づくるもの -->
+      <section class="scene" aria-label="わたしを形づくるもの">
+        <div class="wrap">
+          <p class="reveal"><span class="ph">同じ星を知っていても、</span><br /><span class="ph">その星に出会った夜は、</span><br /><span class="ph">一人ひとり違います。</span></p>
+          <p class="reveal"><span class="ph">わたしたちが覚えているのは、</span><br /><span class="ph">生きてきた時間の、</span><span class="ph">ほんの一部です。</span></p>
+          <p class="reveal"><span class="ph">もう思い出せないほど</span><span class="ph">幼い日のことも、</span><br /><span class="ph">忘れてしまった誰かの言葉も、</span><br /><span class="ph">今のわたしのなかに、</span><br /><span class="ph">何かを残しているの</span><span class="ph">かもしれません。</span></p>
+          <p class="reveal"><span class="ph">わたしは、どんな時間を生きて、</span><br /><span class="ph">今のわたしになったの</span><span class="ph">でしょう。</span></p>
+          <div class="figure-wrap reveal" aria-hidden="true">
+            <svg width="34" height="64" viewBox="0 0 34 64" fill="rgba(242,238,229,0.85)">
+              <path d="M17 2c4.6 0 7.6 3.4 8.2 8.2.3 2.6-.2 5-1.2 7 3.4 2.2 5.6 6.4 6.4 12.4l2.2 30.4c.1 1.2-.8 2-2 2H3.4c-1.2 0-2.1-.8-2-2l2.2-30.4c.8-6 3-10.2 6.4-12.4-1-2-1.5-4.4-1.2-7C9.4 5.4 12.4 2 17 2z"/>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- S06 Hierophany -->
+      <section class="definition" aria-label="Hierophany">
+        <div class="wrap">
+          <p class="name reveal">HIEROPHANY</p>
+          <p class="meaning reveal">聖なるものの顕現</p>
+          <p class="reveal"><span class="ph">夜空に浮かぶ、ひとつの星。</span><br /><span class="ph">誰かと交わした、何気ない言葉。</span><br /><span class="ph">ふと心に残った、あの日の景色。</span></p>
+          <p class="reveal"><span class="ph">ありふれた日々のなかで、</span><br /><span class="ph">自分にとって大切なものが、</span><br /><span class="ph">思いがけず姿をあらわすことが</span><span class="ph">あります。</span></p>
+          <p class="reveal"><span class="ph">Hierophanyは、</span><br /><span class="ph">宇宙と命と、わたしという存在に</span><span class="ph">ついて考える場所です。</span></p>
+          <p class="reveal"><span class="ph">自分が歩んできた時間を読み解き、</span><br /><span class="ph">これからの生き方を、</span><br /><span class="ph">自分の手で選んでいけるように。</span></p>
+          <div class="more-wrap">
+            <button type="button" class="text-link" id="expand-open" aria-expanded="false" aria-controls="memory-expand">もう少し、思想に触れる</button>
+          </div>
+        </div>
+
+        <!-- S06B 記憶と、わたし（任意展開） -->
+        <div class="expand" id="memory-expand">
+          <div class="expand-inner">
+            <div class="wrap memory">
+              <h2>記憶と、わたし</h2>
+              <p><span class="ph">わたしたちは、自分が生まれた日のことを、</span><br /><span class="ph">どれほど覚えているでしょう。</span></p>
+              <p style="color:var(--cream-dim)"><span class="ph">初めて触れたもの。</span><br /><span class="ph">初めて耳にした声。</span><br /><span class="ph">初めて、自分の足で立った日。</span></p>
+              <p><span class="ph">思い出せることは、</span><br /><span class="ph">きっと多くありません。</span></p>
+              <p><span class="ph">それでも、その日々を経て、</span><br /><span class="ph">今のわたしがここにいます。</span></p>
+              <blockquote><span class="ph">記憶を持つことと、</span><br /><span class="ph">記憶に由来するものから</span><br /><span class="ph">形づくられることは違う。</span></blockquote>
+              <p><span class="ph">わたしという存在を、</span><br /><span class="ph">どこまで、思い出せることだけで</span><br /><span class="ph">語れるのでしょう。</span></p>
+              <div class="back-wrap">
+                <button type="button" class="text-link" id="expand-close">星空に戻る</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- S07 夜明け -->
+      <section class="dawn" aria-label="夜明け">
+        <figure class="reveal">
+          <img src="assets/dawn.webp" alt="水彩画。深い紺の星空に淡い多色の光がにじみ、地平線は夜明け前の桃色に染まる。丘の上でフードをかぶった小さな人物が、背を向けて空を見上げている。" />
+        </figure>
+        <div class="wrap lines">
+          <p class="reveal"><span class="ph">これまで、</span><br /><span class="ph">どれだけの星の下を</span><span class="ph">歩いてきたのでしょう。</span></p>
+          <p class="reveal"><span class="ph">これから、</span><br /><span class="ph">どんな景色を見て</span><span class="ph">みたいでしょう。</span></p>
+        </div>
+        <div class="question-zone">
+          <p class="question reveal"><span class="ph">この命を、</span><span class="ph">どう生きたい？</span></p>
+        </div>
+      </section>
+
+      <!-- S08 物語のその先へ -->
+      <section class="doors" aria-label="物語のその先へ">
+        <div class="wrap">
+          <h2 class="reveal">もう少し、この空の下で。</h2>
+
+          <div class="door reveal">
+            <p class="door-num" aria-hidden="true">01</p>
+            <div>
+              <h3 class="door-verb">物語をひらく</h3>
+              <p class="door-title">うちゅうでいきる</p>
+              <p class="door-body">わたしたちは、どこから来て、どんな世界に生きているのだろう。子どもと一緒に読める、宇宙と命の絵本。</p>
+              <a class="door-link" href="https://hierophany-jp.github.io/Living-in-the-Universe/">絵本をひらく</a>
+            </div>
+          </div>
+
+          <div class="door reveal">
+            <p class="door-num" aria-hidden="true">02</p>
+            <div>
+              <h3 class="door-verb">星をつなぐ</h3>
+              <p class="door-title">わたしの星座</p>
+              <p class="door-body">心に残った星を、好きなようにつないでみてください。そこには、どんな形が見えるでしょう。</p>
+              <a class="door-link" href="https://hierophany-jp.github.io/Stars/" target="_blank" rel="noopener noreferrer">星をつなぐ</a>
+            </div>
+          </div>
+
+          <div class="door reveal">
+            <p class="door-num" aria-hidden="true">03</p>
+            <div>
+              <h3 class="door-verb">命について読む</h3>
+              <p class="door-title">たましいのありか</p>
+              <p class="door-body">生まれること。生きること。そして、いつか命を終えること。大人のための、魂をめぐる物語。</p>
+              <a class="door-link" href="https://hierophany-jp.github.io/Tamashii-no-Arika/" target="_blank" rel="noopener noreferrer">サンプルを読む</a><a class="door-link" href="https://www.amazon.co.jp/dp/B0HV99PXM7" target="_blank" rel="noopener noreferrer">Kindleで読む</a>
+            </div>
+          </div>
+        </div>
+      </section>
+      </div>
+    </main>
+
+    <footer>
+      <p class="foot-logo">HIEROPHANY</p>
+      <p class="foot-copy">© HIEROPHANY</p>
+      <a class="to-top" href="#top">はじめの星へ</a>
+    </footer>
+
+    <script>
+      (function () {
+        document.documentElement.classList.add("js");
+        var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var canvas = document.getElementById("stars");
+        var ctx = canvas.getContext("2d");
+        var W = 0, H = 0, stars = [], pulses = [];
+        var progress = 0;      // スクロール進行 0..1
+        var shown = 0;         // 星の出現率（なめらかに追随）
+        var startTime = performance.now();
+        var lastPulseAt = 0;
+
+        function resize() {
+          var dpr = Math.min(window.devicePixelRatio || 1, 2);
+          W = window.innerWidth; H = window.innerHeight;
+          canvas.width = W * dpr; canvas.height = H * dpr;
+          canvas.style.width = W + "px"; canvas.style.height = H + "px";
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          buildStars();
+          if (reduced) draw(performance.now());
+        }
+
+        function buildStars() {
+          var count = Math.round(Math.min(240, (W * H) / 7000));
+          stars = [];
+          for (var i = 0; i < count; i++) {
+            var warm = Math.random() < 0.22;
+            stars.push({
+              x: Math.random() * W,
+              y: Math.random() * H,
+              r: 0.5 + Math.random() * 1.2,
+              depth: 0.3 + Math.random() * 0.7,
+              threshold: Math.random(),
+              phase: Math.random() * Math.PI * 2,
+              period: 6 + Math.random() * 9, // 明滅周期 6〜15秒、星ごとに個別
+              color: warm ? "255,241,207" : "242,238,229"
+            });
+          }
+        }
+
+        function clamp01(v) { return Math.min(1, Math.max(0, v)); }
+
+        function updateProgress() {
+          var max = document.documentElement.scrollHeight - window.innerHeight;
+          progress = max > 0 ? clamp01(window.scrollY / max) : 0;
+          var root = document.documentElement.style;
+          // 黒→深紺は前半で、ゆっくり
+          root.setProperty("--navy-o", clamp01(progress / 0.45).toFixed(3));
+          // 多色の光は中盤から
+          root.setProperty("--glow-o", clamp01((progress - 0.45) / 0.35).toFixed(3));
+          // 夜明けの桃色は終盤、地平線だけに
+          root.setProperty("--dawn-o", clamp01((progress - 0.72) / 0.28).toFixed(3));
+          if (reduced) { shown = 1; draw(performance.now()); }
+        }
+
+        function draw(now) {
+          ctx.clearRect(0, 0, W, H);
+          var t = (now - startTime) / 1000;
+          // 入口では星が少しずつ現れ、スクロールでさらに増える
+          var intro = reduced ? 1 : Math.min(1, t / 6);
+          var target = Math.min(1, 0.16 * intro + progress * 0.95);
+          shown += (target - shown) * 0.03;
+          if (Math.abs(target - shown) < 0.001) shown = target;
+
+          for (var i = 0; i < stars.length; i++) {
+            var s = stars[i];
+            if (s.threshold > shown) continue;
+            var appear = Math.min(1, (shown - s.threshold) * 6);
+            var twinkle = reduced ? 0.85 : 0.7 + 0.3 * Math.sin(s.phase + (t * Math.PI * 2) / s.period);
+            var y = s.y - (window.scrollY * s.depth * 0.04) % (H + 40);
+            if (y < -20) y += H + 40;
+            // 文章の背後で主張しないよう、控えめな明るさに留める
+            var alpha = 0.6 * appear * twinkle * (1 - progress * 0.3);
+            ctx.beginPath();
+            ctx.arc(s.x, y, s.r, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(" + s.color + "," + alpha.toFixed(3) + ")";
+            ctx.fill();
+            if (s.r > 1.45) { // 大きな星だけ、かすかなにじみ
+              ctx.beginPath();
+              ctx.arc(s.x, y, s.r * 3.2, 0, Math.PI * 2);
+              ctx.fillStyle = "rgba(" + s.color + "," + (alpha * 0.07).toFixed(3) + ")";
+              ctx.fill();
+            }
+          }
+
+          // 触れた場所の星の光（1.5〜2.5秒で消える）
+          for (var j = pulses.length - 1; j >= 0; j--) {
+            var p = pulses[j];
+            var age = (now - p.born) / 1000;
+            var life = reduced ? 0.8 : 2.0;
+            if (age > life) { pulses.splice(j, 1); continue; }
+            var k = age / life;
+            var glow = Math.sin(Math.min(1, k) * Math.PI); // ふわりと満ちて、静かに消える
+            var radius = 6 + k * 42;
+            var g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, radius);
+            g.addColorStop(0, "rgba(255,241,207," + (0.8 * glow).toFixed(3) + ")");
+            g.addColorStop(0.25, "rgba(232,208,165," + (0.36 * glow).toFixed(3) + ")");
+            g.addColorStop(1, "rgba(216,169,163,0)");
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.arc(p.x, p.y, radius, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "rgba(255,241,207," + (0.95 * glow).toFixed(3) + ")";
+            ctx.beginPath(); ctx.arc(p.x, p.y, 1.8, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        var rafId = null;
+        function loop(now) {
+          draw(now);
+          if (reduced && pulses.length === 0) { rafId = null; return; }
+          rafId = requestAnimationFrame(loop);
+        }
+        function ensureLoop() { if (rafId === null) rafId = requestAnimationFrame(loop); }
+
+        // 押した瞬間に、その場所の星が光る（スクロールは奪わない、連発させない）
+        document.addEventListener("pointerdown", function (e) {
+          var now = performance.now();
+          if (now - lastPulseAt < 300) return;
+          lastPulseAt = now;
+          pulses.push({ x: e.clientX, y: e.clientY, born: now });
+          if (pulses.length > 12) pulses.shift();
+          ensureLoop();
+        }, { passive: true });
+
+        // S03 主星：触れた瞬間に明るくなり、静かに戻る
+        var mainStar = document.getElementById("main-star");
+        var mainStarTimer = null;
+        if (mainStar) {
+          mainStar.addEventListener("pointerdown", function () {
+            mainStar.classList.add("lit");
+            if (mainStarTimer) clearTimeout(mainStarTimer);
+            mainStarTimer = setTimeout(function () {
+              mainStar.classList.remove("lit");
+            }, reduced ? 600 : 2000);
+          });
+        }
+
+        // S06B 任意展開：開閉は途中で割り込んで逆向きにできる
+        var expand = document.getElementById("memory-expand");
+        var openBtn = document.getElementById("expand-open");
+        var closeBtn = document.getElementById("expand-close");
+        function setExpand(open) {
+          expand.classList.toggle("open", open);
+          openBtn.setAttribute("aria-expanded", open ? "true" : "false");
+        }
+        if (expand && openBtn && closeBtn) {
+          openBtn.addEventListener("click", function () {
+            setExpand(!expand.classList.contains("open"));
+          });
+          closeBtn.addEventListener("click", function () {
+            setExpand(false);
+            openBtn.focus({ preventScroll: true });
+          });
+        }
+
+        window.addEventListener("resize", resize);
+        window.addEventListener("scroll", updateProgress, { passive: true });
+        resize();
+        updateProgress();
+        if (!reduced) ensureLoop(); else { shown = 1; draw(performance.now()); }
+
+        // 一行ずつ静かに現れる
+        var items = document.querySelectorAll(".reveal");
+        var sweepReveals = function () {};
+        if ("IntersectionObserver" in window) {
+          var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                entry.target.classList.add("in");
+                io.unobserve(entry.target);
+              }
+            });
+          }, { threshold: 0.2, rootMargin: "0px 0px -4% 0px" });
+          items.forEach(function (el) { io.observe(el); });
+          // 保険: IOが発火しなくても、画面に入ったものはスクロール位置で確実に表示する
+          var sweep = function () {
+            items.forEach(function (el) {
+              if (!el.classList.contains("in") && el.getClientRects().length > 0 && el.getBoundingClientRect().top < window.innerHeight * 0.92) {
+                el.classList.add("in");
+              }
+            });
+          };
+          sweepReveals = sweep;
+          window.addEventListener("scroll", sweep, { passive: true });
+          sweep();
+        } else {
+          items.forEach(function (el) { el.classList.add("in"); });
+        }
+
+        // メインページと別ページ（GPT編集案）の切替。hashで戻る操作にも対応する
+        var pageMain = document.getElementById("page-main");
+        var pageStory = document.getElementById("story");
+        function showPage(story, fade) {
+          pageMain.hidden = story;
+          pageStory.hidden = !story;
+          var shownPage = story ? pageStory : pageMain;
+          if (fade && !reduced) {
+            shownPage.classList.remove("page-enter");
+            void shownPage.offsetWidth;
+            shownPage.classList.add("page-enter");
+          }
+          var rootEl = document.documentElement;
+          var prevBehavior = rootEl.style.scrollBehavior;
+          rootEl.style.scrollBehavior = "auto";
+          window.scrollTo(0, 0);
+          rootEl.style.scrollBehavior = prevBehavior;
+          updateProgress();
+          sweepReveals();
+        }
+        if (pageMain && pageStory) {
+          if (window.location.hash === "#story") {
+            showPage(true, false);
+          } else {
+            pageStory.hidden = true;
+            updateProgress();
+            sweepReveals();
+          }
+          window.addEventListener("hashchange", function () {
+            showPage(window.location.hash === "#story", true);
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>
